@@ -445,7 +445,7 @@ extension StatusItemController {
         let mode = self.settings.menuBarDisplayMode
         let now = Date()
         let pace: UsagePace? = switch mode {
-        case .percent:
+        case .percent, .sessionAndWeekly:
             nil
         case .pace, .both:
             snapshot?.secondary.flatMap { window in
@@ -456,7 +456,9 @@ extension StatusItemController {
             mode: mode,
             percentWindow: percentWindow,
             pace: pace,
-            showUsed: self.settings.usageBarsShowUsed)
+            showUsed: self.settings.usageBarsShowUsed,
+            sessionWindow: snapshot?.primary,
+            weeklyWindow: snapshot?.secondary)
 
         let sessionExhausted = (snapshot?.primary?.remainingPercent ?? 100) <= 0
         let weeklyExhausted = (snapshot?.secondary?.remainingPercent ?? 100) <= 0
