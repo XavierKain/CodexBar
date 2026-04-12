@@ -15,6 +15,8 @@ struct SettingsDefaultsState {
     var resetTimesShowAbsolute: Bool
     var menuBarShowsBrandIconWithPercent: Bool
     var menuBarDisplayModeRaw: String?
+    var menuBarSessionResetDateStyleRaw: String?
+    var menuBarWeeklyResetDateStyleRaw: String?
     var historicalTrackingEnabled: Bool
     var showAllTokenAccountsInMenu: Bool
     var menuBarMetricPreferencesRaw: [String: String]

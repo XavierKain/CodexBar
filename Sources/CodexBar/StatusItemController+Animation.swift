@@ -288,9 +288,16 @@ extension StatusItemController {
         if showBrandPercent,
            let brand = ProviderBrandIcon.image(for: primaryProvider)
         {
-            let displayText = self.menuBarDisplayText(for: primaryProvider, snapshot: snapshot)
             self.setButtonImage(brand, for: button)
-            self.setButtonTitle(displayText, for: button)
+            if self.settings.menuBarDisplayMode == .sessionAndWeekly,
+               let attrText = self.menuBarSessionAndWeeklyAttributedText(
+                   for: primaryProvider, snapshot: snapshot)
+            {
+                self.setButtonAttributedTitle(attrText, for: button)
+            } else {
+                let displayText = self.menuBarDisplayText(for: primaryProvider, snapshot: snapshot)
+                self.setButtonTitle(displayText, for: button)
+            }
             return
         }
 
@@ -334,9 +341,16 @@ extension StatusItemController {
         if showBrandPercent,
            let brand = ProviderBrandIcon.image(for: provider)
         {
-            let displayText = self.menuBarDisplayText(for: provider, snapshot: snapshot)
             self.setButtonImage(brand, for: button)
-            self.setButtonTitle(displayText, for: button)
+            if self.settings.menuBarDisplayMode == .sessionAndWeekly,
+               let attrText = self.menuBarSessionAndWeeklyAttributedText(
+                   for: provider, snapshot: snapshot)
+            {
+                self.setButtonAttributedTitle(attrText, for: button)
+            } else {
+                let displayText = self.menuBarDisplayText(for: provider, snapshot: snapshot)
+                self.setButtonTitle(displayText, for: button)
+            }
             return
         }
 
@@ -431,6 +445,10 @@ extension StatusItemController {
 
     private func setButtonTitle(_ title: String?, for button: NSStatusBarButton) {
         let value = title ?? ""
+        // Clear any leftover attributed title when switching to plain text.
+        if button.attributedTitle.length > 0 {
+            button.attributedTitle = NSAttributedString(string: "")
+        }
         if button.title != value {
             button.title = value
         }
@@ -438,6 +456,126 @@ extension StatusItemController {
         if button.imagePosition != position {
             button.imagePosition = position
         }
+    }
+
+    private func setButtonAttributedTitle(_ attrTitle: NSAttributedString?, for button: NSStatusBarButton) {
+        if let attrTitle, attrTitle.length > 0 {
+            button.attributedTitle = attrTitle
+            if button.imagePosition != .imageLeft {
+                button.imagePosition = .imageLeft
+            }
+        } else {
+            button.attributedTitle = NSAttributedString(string: "")
+            button.title = ""
+            if button.imagePosition != .imageOnly {
+                button.imagePosition = .imageOnly
+            }
+        }
+    }
+
+    /// Renders a tiny progress bar as an `NSImage` suitable for inline display in the menu bar.
+    private static func menuBarProgressBarImage(
+        percent: Double,
+        tintColor: NSColor,
+        width: CGFloat = 40,
+        height: CGFloat = 4
+    ) -> NSImage {
+        let clamped = min(100, max(0, percent))
+        let image = NSImage(size: NSSize(width: width, height: height))
+        image.lockFocus()
+
+        let trackRect = NSRect(x: 0, y: 0, width: width, height: height)
+        let cornerRadius = height / 2
+
+        // Track (background)
+        let trackColor = NSColor.tertiaryLabelColor
+        trackColor.setFill()
+        NSBezierPath(roundedRect: trackRect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+
+        // Fill
+        let fillWidth = width * CGFloat(clamped) / 100
+        if fillWidth > 0 {
+            let fillRect = NSRect(x: 0, y: 0, width: fillWidth, height: height)
+            tintColor.setFill()
+            NSBezierPath(roundedRect: fillRect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+        }
+
+        image.unlockFocus()
+        image.isTemplate = false
+        return image
+    }
+
+    /// Builds an `NSAttributedString` for the sessionAndWeekly display mode with inline progress bars.
+    func menuBarSessionAndWeeklyAttributedText(
+        for provider: UsageProvider,
+        snapshot: UsageSnapshot?
+    ) -> NSAttributedString? {
+        let showUsed = self.settings.usageBarsShowUsed
+        let sessionResetStyle = self.settings.menuBarSessionResetDateStyle
+        let weeklyResetStyle = self.settings.menuBarWeeklyResetDateStyle
+        guard snapshot?.primary != nil || snapshot?.secondary != nil else { return nil }
+
+        let font = NSFont.menuBarFont(ofSize: 0) // system default menu bar font size
+        let attrs: [NSAttributedString.Key: Any] = [.font: font]
+        let result = NSMutableAttributedString()
+
+        let brandColor = ProviderDescriptorRegistry.descriptor(for: provider).branding.color
+        let tint = NSColor(
+            red: CGFloat(brandColor.red),
+            green: CGFloat(brandColor.green),
+            blue: CGFloat(brandColor.blue),
+            alpha: 1.0)
+
+        let barWidth: CGFloat = 30
+        let barHeight: CGFloat = 4
+
+        if let session = snapshot?.primary {
+            let percent = showUsed ? session.usedPercent : session.remainingPercent
+            let clamped = min(100, max(0, percent))
+
+            result.append(NSAttributedString(string: String(format: "S:%.0f%% ", clamped), attributes: attrs))
+
+            // Inline progress bar
+            let barImage = Self.menuBarProgressBarImage(
+                percent: percent, tintColor: tint, width: barWidth, height: barHeight)
+            let attachment = NSTextAttachment()
+            attachment.image = barImage
+            let yOffset = (font.capHeight - barHeight) / 2
+            attachment.bounds = CGRect(x: 0, y: yOffset, width: barWidth, height: barHeight)
+            result.append(NSAttributedString(attachment: attachment))
+
+            if let resetsAt = session.resetsAt {
+                let resetText = MenuBarDisplayText.formatSessionReset(resetsAt, style: sessionResetStyle)
+                result.append(NSAttributedString(string: " " + resetText, attributes: attrs))
+            }
+        }
+
+        if let weekly = snapshot?.secondary {
+            let percent = showUsed ? weekly.usedPercent : weekly.remainingPercent
+            let clamped = min(100, max(0, percent))
+
+            if result.length > 0 {
+                result.append(NSAttributedString(string: " · ", attributes: attrs))
+            }
+
+            result.append(NSAttributedString(string: String(format: "W:%.0f%% ", clamped), attributes: attrs))
+
+            // Inline progress bar
+            let barImage = Self.menuBarProgressBarImage(
+                percent: percent, tintColor: tint, width: barWidth, height: barHeight)
+            let attachment = NSTextAttachment()
+            attachment.image = barImage
+            let yOffset = (font.capHeight - barHeight) / 2
+            attachment.bounds = CGRect(x: 0, y: yOffset, width: barWidth, height: barHeight)
+            result.append(NSAttributedString(attachment: attachment))
+
+            if let resetsAt = weekly.resetsAt {
+                let resetText = MenuBarDisplayText.formatWeeklyReset(resetsAt, style: weeklyResetStyle)
+                result.append(NSAttributedString(string: " " + resetText, attributes: attrs))
+            }
+        }
+
+        return result.length > 0 ? result : nil
     }
 
     func menuBarDisplayText(for provider: UsageProvider, snapshot: UsageSnapshot?) -> String? {
@@ -458,7 +596,9 @@ extension StatusItemController {
             pace: pace,
             showUsed: self.settings.usageBarsShowUsed,
             sessionWindow: snapshot?.primary,
-            weeklyWindow: snapshot?.secondary)
+            weeklyWindow: snapshot?.secondary,
+            sessionResetDateStyle: self.settings.menuBarSessionResetDateStyle,
+            weeklyResetDateStyle: self.settings.menuBarWeeklyResetDateStyle)
 
         let sessionExhausted = (snapshot?.primary?.remainingPercent ?? 100) <= 0
         let weeklyExhausted = (snapshot?.secondary?.remainingPercent ?? 100) <= 0

@@ -142,6 +142,40 @@ extension SettingsStore {
         set { self.menuBarDisplayModeRaw = newValue.rawValue }
     }
 
+    private var menuBarSessionResetDateStyleRaw: String? {
+        get { self.defaultsState.menuBarSessionResetDateStyleRaw }
+        set {
+            self.defaultsState.menuBarSessionResetDateStyleRaw = newValue
+            if let raw = newValue {
+                self.userDefaults.set(raw, forKey: "menuBarSessionResetDateStyle")
+            } else {
+                self.userDefaults.removeObject(forKey: "menuBarSessionResetDateStyle")
+            }
+        }
+    }
+
+    var menuBarSessionResetDateStyle: MenuBarResetDateStyle {
+        get { MenuBarResetDateStyle(rawValue: self.menuBarSessionResetDateStyleRaw ?? "") ?? .relative }
+        set { self.menuBarSessionResetDateStyleRaw = newValue.rawValue }
+    }
+
+    private var menuBarWeeklyResetDateStyleRaw: String? {
+        get { self.defaultsState.menuBarWeeklyResetDateStyleRaw }
+        set {
+            self.defaultsState.menuBarWeeklyResetDateStyleRaw = newValue
+            if let raw = newValue {
+                self.userDefaults.set(raw, forKey: "menuBarWeeklyResetDateStyle")
+            } else {
+                self.userDefaults.removeObject(forKey: "menuBarWeeklyResetDateStyle")
+            }
+        }
+    }
+
+    var menuBarWeeklyResetDateStyle: MenuBarResetDateStyle {
+        get { MenuBarResetDateStyle(rawValue: self.menuBarWeeklyResetDateStyleRaw ?? "") ?? .relative }
+        set { self.menuBarWeeklyResetDateStyleRaw = newValue.rawValue }
+    }
+
     var showAllTokenAccountsInMenu: Bool {
         get { self.defaultsState.showAllTokenAccountsInMenu }
         set {

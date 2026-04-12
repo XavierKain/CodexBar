@@ -57,6 +57,56 @@ struct DisplayPane: View {
                     }
                     .disabled(!self.settings.menuBarShowsBrandIconWithPercent)
                     .opacity(self.settings.menuBarShowsBrandIconWithPercent ? 1 : 0.5)
+
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Session reset format")
+                                .font(.body)
+                            Text("Relative (e.g. 3h) or fixed (e.g. 21:00).")
+                                .font(.footnote)
+                                .foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                        Picker("Session reset format", selection: self.$settings.menuBarSessionResetDateStyle) {
+                            ForEach(MenuBarResetDateStyle.allCases) { style in
+                                Text(style.label).tag(style)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 200)
+                    }
+                    .disabled(
+                        !self.settings.menuBarShowsBrandIconWithPercent
+                            || self.settings.menuBarDisplayMode != .sessionAndWeekly)
+                    .opacity(
+                        self.settings.menuBarShowsBrandIconWithPercent
+                            && self.settings.menuBarDisplayMode == .sessionAndWeekly ? 1 : 0.5)
+
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Weekly reset format")
+                                .font(.body)
+                            Text("Relative (e.g. 2d 16:00) or fixed (e.g. 14/04 16:00).")
+                                .font(.footnote)
+                                .foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                        Picker("Weekly reset format", selection: self.$settings.menuBarWeeklyResetDateStyle) {
+                            ForEach(MenuBarResetDateStyle.allCases) { style in
+                                Text(style.label).tag(style)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 200)
+                    }
+                    .disabled(
+                        !self.settings.menuBarShowsBrandIconWithPercent
+                            || self.settings.menuBarDisplayMode != .sessionAndWeekly)
+                    .opacity(
+                        self.settings.menuBarShowsBrandIconWithPercent
+                            && self.settings.menuBarDisplayMode == .sessionAndWeekly ? 1 : 0.5)
                 }
 
                 Divider()
